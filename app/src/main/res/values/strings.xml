@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">AlgoPulse</string>
+    <string name="tagline">Track every problem. Master every pattern.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="nav_pulse">Pulse</string>
+    <string name="nav_problems">Problems</string>
+    <string name="nav_coach">AI Coach</string>
+    <string name="nav_compete">Compete</string>
+    <string name="add_problem">Log Problem</string>
+    <string name="edit_problem">Edit Problem</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="retry">Retry</string>
+    <string name="understand">Understand</string>
+    <string name="empty_problems_title">Start your DSA streak</string>
+    <string name="empty_problems_body">Log a LeetCode problem or pick one from the curated essentials list to begin tracking patterns and unlocking AI coaching.</string>
+    <string name="empty_filter_title">No matching problems</string>
+    <string name="empty_filter_body">Try relaxing your search query or clearing one of the active tag filters.</string>
+    <string name="clear_filters">Clear Filters</string>
+    <string name="quick_pick_essentials">Browse Essentials</string>
+    <string name="auth_hero_title">Code sharper.\nClimb together.</string>
+    <string name="auth_hero_subtitle">Your personal DSA command center with multi-tag filtering, live peer leaderboards, and Gemini-powered intuition.</string>
+    <string name="auth_privacy_note">Google Sign-In keeps your problem log synced privately. Only your handle and score appear on public leaderboards.</string>
+    <string name="coach_banner_title">AlgoPulse AI Mentor</string>
+    <string name="coach_banner_subtitle">Intuition first, code second. Powered by Gemini.</string>
+    <string name="leaderboard_title">Arena Leaderboard</string>
+    <string name="sprints_title">Study Sprints</string>
+    <string name="create_sprint">Create Sprint</string>
+    <string name="join_sprint">Join by Code</string>
+    <string name="profile_settings">Coder Profile</string>
+</resources>

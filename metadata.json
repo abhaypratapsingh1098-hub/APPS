@@ -1,0 +1,6 @@
+{
+  "name": "AlgoPulse",
+  "description": "Track your DSA and LeetCode journey with smart tag filters, peer leaderboards, and AI-guided problem explanations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

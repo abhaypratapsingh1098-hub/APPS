@@ -1,0 +1,210 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTagList(tags) {
+      return tags is list && tags.size() <= 10 && (tags.size() == 0 || tags[0] is string);
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptionalTimestamp(data, key) {
+      return !(key in data) || (data[key] is timestamp && data[key] <= request.time);
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidProblem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        (!('problemNumber' in data) || (data.problemNumber is int && data.problemNumber >= 0 && data.problemNumber <= 99999)) &&
+        data.platform is string && data.platform in ['LEETCODE', 'CODEFORCES', 'GFG', 'HACKERRANK', 'OTHER'] &&
+        data.difficulty is string && data.difficulty in ['EASY', 'MEDIUM', 'HARD'] &&
+        data.status is string && data.status in ['TODO', 'IN_PROGRESS', 'SOLVED', 'REVIEW'] &&
+        isValidTagList(data.tags) &&
+        isValidOptionalString(data, 'url', 500) &&
+        isValidOptionalString(data, 'timeComplexity', 60) &&
+        isValidOptionalString(data, 'spaceComplexity', 60) &&
+        isValidOptionalString(data, 'notes', 4000) &&
+        isValidOptionalString(data, 'solutionSnippet', 8000) &&
+        data.attempts is int && data.attempts >= 0 && data.attempts <= 999 &&
+        data.confidence is int && data.confidence >= 1 && data.confidence <= 5 &&
+        data.bookmarked is bool &&
+        isValidOptionalTimestamp(data, 'solvedAt') &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidExplanation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidOptionalString(data, 'problemId', 128) &&
+        isValidOptionalString(data, 'problemTitle', 150) &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 160 &&
+        data.mode is string && data.mode in ['EXPLAIN', 'HINTS', 'REVIEW', 'QUIZ', 'CHAT'] &&
+        data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 2000 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 20000 &&
+        isValidTagList(data.tags) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 30 &&
+        isValidOptionalString(data, 'photoUrl', 500) &&
+        data.visibility is string && data.visibility in ['public', 'private'] &&
+        data.solvedCount is int && data.solvedCount >= 0 && data.solvedCount <= 50000 &&
+        data.easyCount is int && data.easyCount >= 0 && data.easyCount <= 50000 &&
+        data.mediumCount is int && data.mediumCount >= 0 && data.mediumCount <= 50000 &&
+        data.hardCount is int && data.hardCount >= 0 && data.hardCount <= 50000 &&
+        data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+        data.xpScore is int && data.xpScore >= 0 && data.xpScore <= 5000000 &&
+        data.dailyGoal is int && data.dailyGoal >= 1 && data.dailyGoal <= 50 &&
+        data.topTag is string && data.topTag.size() >= 1 && data.topTag.size() <= 40 &&
+        data.targetTrack is string && data.targetTrack.size() >= 1 && data.targetTrack.size() <= 40 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSprint(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+        data.tagFocus is string && data.tagFocus.size() >= 1 && data.tagFocus.size() <= 40 &&
+        data.targetCount is int && data.targetCount >= 1 && data.targetCount <= 200 &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 20 &&
+        data.memberUids[0] is string &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- /users/{userId}/problems/{problemId} ---
+    match /users/{userId}/problems/{problemId} {
+      allow get: if isOwner(userId) && isValidId(problemId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(problemId) &&
+        isValidProblem(incoming(), userId) &&
+        incoming().keys().hasAll(['userId', 'title', 'platform', 'difficulty', 'status', 'tags', 'attempts', 'confidence', 'bookmarked', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'problemNumber', 'platform', 'difficulty', 'status', 'tags', 'url', 'timeComplexity', 'spaceComplexity', 'notes', 'solutionSnippet', 'attempts', 'confidence', 'bookmarked', 'solvedAt', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidProblem(incoming(), userId) &&
+        isOwner(userId) &&
+        isValidId(problemId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'problemNumber', 'platform', 'difficulty', 'status', 'tags', 'url', 'timeComplexity', 'spaceComplexity', 'notes', 'solutionSnippet', 'attempts', 'confidence', 'bookmarked', 'solvedAt', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(problemId);
+    }
+
+    // --- /users/{userId}/explanations/{explanationId} ---
+    match /users/{userId}/explanations/{explanationId} {
+      allow get: if isOwner(userId) && isValidId(explanationId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(explanationId) &&
+        isValidExplanation(incoming(), userId) &&
+        incoming().keys().hasAll(['userId', 'topic', 'mode', 'prompt', 'content', 'tags', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'problemId', 'problemTitle', 'topic', 'mode', 'prompt', 'content', 'tags', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidExplanation(incoming(), userId) &&
+        isOwner(userId) &&
+        isValidId(explanationId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['problemId', 'problemTitle', 'topic', 'mode', 'prompt', 'content', 'tags', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(explanationId);
+    }
+
+    // --- /publicProfiles/{userId} (Zero PII leaderboard) ---
+    match /publicProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) &&
+        (request.auth.uid == userId || resource.data.visibility == 'public');
+
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidPublicProfile(incoming(), userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'handle', 'visibility', 'solvedCount', 'easyCount', 'mediumCount', 'hardCount', 'streakDays', 'xpScore', 'dailyGoal', 'topTag', 'targetTrack', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'handle', 'photoUrl', 'visibility', 'solvedCount', 'easyCount', 'mediumCount', 'hardCount', 'streakDays', 'xpScore', 'dailyGoal', 'topTag', 'targetTrack', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidPublicProfile(incoming(), userId) &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'handle', 'photoUrl', 'visibility', 'solvedCount', 'easyCount', 'mediumCount', 'hardCount', 'streakDays', 'xpScore', 'dailyGoal', 'topTag', 'targetTrack', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // --- /sprints/{sprintId} (Collaborative study rooms joined by code) ---
+    match /sprints/{sprintId} {
+      allow get: if isSignedIn() && isValidId(sprintId);
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.memberUids);
+
+      allow create: if isSignedIn() &&
+        isValidId(sprintId) &&
+        isValidSprint(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        request.auth.uid in incoming().memberUids &&
+        incoming().keys().hasAll(['ownerId', 'title', 'tagFocus', 'targetCount', 'memberUids', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'title', 'tagFocus', 'targetCount', 'memberUids', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+        isValidId(sprintId) &&
+        isValidSprint(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action: Join sprint (only appends caller's own UID, max 20)
+          (
+            !(request.auth.uid in existing().memberUids) &&
+            (request.auth.uid in incoming().memberUids) &&
+            incoming().memberUids.hasAll(existing().memberUids) &&
+            incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+          ) ||
+          // Action: Owner updates sprint details
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'tagFocus', 'targetCount', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(sprintId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

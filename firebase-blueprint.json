@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "Problem": {
+      "title": "Problem",
+      "description": "A user-tracked DSA or LeetCode problem record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Problem title (1-150 chars)." },
+        "problemNumber": { "type": "integer", "description": "Optional platform problem number (0-99999)." },
+        "platform": { "type": "string", "enum": ["LEETCODE", "CODEFORCES", "GFG", "HACKERRANK", "OTHER"] },
+        "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] },
+        "status": { "type": "string", "enum": ["TODO", "IN_PROGRESS", "SOLVED", "REVIEW"] },
+        "tags": { "type": "array", "description": "Up to 10 DSA topic tags." },
+        "url": { "type": "string", "description": "Optional link to the problem." },
+        "timeComplexity": { "type": "string", "description": "Optional Big-O time complexity." },
+        "spaceComplexity": { "type": "string", "description": "Optional Big-O space complexity." },
+        "notes": { "type": "string", "description": "Personal intuition, pitfalls, and reflections." },
+        "solutionSnippet": { "type": "string", "description": "Optional key code snippet or pseudocode." },
+        "attempts": { "type": "integer", "description": "Number of attempts (0-999)." },
+        "confidence": { "type": "integer", "description": "Self-rated mastery confidence (1-5)." },
+        "bookmarked": { "type": "boolean", "description": "Whether the problem is bookmarked for quick revisit." },
+        "solvedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when marked solved." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "title", "platform", "difficulty", "status", "tags", "attempts", "confidence", "bookmarked", "createdAt", "updatedAt"]
+    },
+    "SavedExplanation": {
+      "title": "SavedExplanation",
+      "description": "An AI-generated DSA explanation, hint sequence, code review, or quiz saved to the user's journal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "problemId": { "type": "string", "description": "Optional linked problem document ID." },
+        "problemTitle": { "type": "string", "description": "Optional linked problem title." },
+        "topic": { "type": "string", "description": "Topic or problem headline (1-160 chars)." },
+        "mode": { "type": "string", "enum": ["EXPLAIN", "HINTS", "REVIEW", "QUIZ", "CHAT"] },
+        "prompt": { "type": "string", "description": "User prompt or question (1-2000 chars)." },
+        "content": { "type": "string", "description": "AI coach response markdown/text (1-20000 chars)." },
+        "tags": { "type": "array", "description": "Up to 10 DSA topic tags." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "topic", "mode", "prompt", "content", "tags", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Privacy-safe public leaderboard profile containing zero PII (no email/phone/address).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Public display name (1-60 chars)." },
+        "handle": { "type": "string", "description": "Public coder handle (2-30 chars)." },
+        "photoUrl": { "type": "string", "description": "Optional avatar URL (<= 500 chars)." },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "solvedCount": { "type": "integer", "description": "Total solved problems." },
+        "easyCount": { "type": "integer", "description": "Total Easy solved." },
+        "mediumCount": { "type": "integer", "description": "Total Medium solved." },
+        "hardCount": { "type": "integer", "description": "Total Hard solved." },
+        "streakDays": { "type": "integer", "description": "Current active daily streak." },
+        "xpScore": { "type": "integer", "description": "Calculated competition XP score." },
+        "dailyGoal": { "type": "integer", "description": "Daily target problem count (1-50)." },
+        "topTag": { "type": "string", "description": "Most practiced DSA tag." },
+        "targetTrack": { "type": "string", "description": "Preparation goal track." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "displayName", "handle", "visibility", "solvedCount", "easyCount", "mediumCount", "hardCount", "streakDays", "xpScore", "dailyGoal", "topTag", "targetTrack", "createdAt", "updatedAt"]
+    },
+    "Sprint": {
+      "title": "Sprint",
+      "description": "Shared DSA study sprint challenge room joined via short invite code.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Creator Firebase Auth UID." },
+        "title": { "type": "string", "description": "Sprint name (2-80 chars)." },
+        "tagFocus": { "type": "string", "description": "Focused DSA topic tag." },
+        "targetCount": { "type": "integer", "description": "Goal number of solved problems (1-200)." },
+        "memberUids": { "type": "array", "description": "Up to 20 participant UIDs." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["ownerId", "title", "tagFocus", "targetCount", "memberUids", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/problems/{problemId}": {
+      "schema": { "$ref": "#/entities/Problem" },
+      "description": "Personal user-isolated DSA and LeetCode problem tracker."
+    },
+    "/users/{userId}/explanations/{explanationId}": {
+      "schema": { "$ref": "#/entities/SavedExplanation" },
+      "description": "Personal user-isolated saved AI explanations and study notes."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Publicly visible, PII-free leaderboard profiles."
+    },
+    "/sprints/{sprintId}": {
+      "schema": { "$ref": "#/entities/Sprint" },
+      "description": "Collaborative DSA study sprints indexed by invite code."
+    }
+  }
+}
